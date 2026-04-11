@@ -1,0 +1,88 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: leads
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required, 2-100 chars) - Student's full name
+//   - phone: string (required, 10-15 chars) - Contact phone number
+//   - intermediateMarks: string (required, 1-50 chars) - Intermediate marks
+//   - source: string (required, 2-200 chars) - Source of information
+//   - address: string (required, 5-500 chars) - Residential address
+//   - department: string (required, 2-100 chars) - Interested department
+//   - createdAt: timestamp (required) - Creation timestamp
+//
+// Collection: faqs
+// Document ID: auto-generated
+// Fields:
+//   - question: string (required, 5-500 chars)
+//   - answer: string (required, 5-2000 chars)
+//   - category: string (required, enum)
+//   - updatedAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "visistakoppula@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidFAQ(data) {
+      return data.keys().hasAll(['question', 'answer', 'category', 'updatedAt']) &&
+             data.keys().hasOnly(['question', 'answer', 'category', 'updatedAt']) &&
+             data.question is string && data.question.size() >= 5 && data.question.size() <= 500 &&
+             data.answer is string && data.answer.size() >= 5 && data.answer.size() <= 2000 &&
+             data.category in ["Admissions", "Fees", "Academics", "Faculty", "Infrastructure", "Facilities", "General"] &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'phone', 'intermediateMarks', 'source', 'address', 'department', 'createdAt']) &&
+             data.keys().hasOnly(['name', 'phone', 'intermediateMarks', 'source', 'address', 'department', 'createdAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.intermediateMarks is string && data.intermediateMarks.size() >= 1 && data.intermediateMarks.size() <= 50 &&
+             data.source is string && data.source.size() >= 2 && data.source.size() <= 200 &&
+             data.address is string && data.address.size() >= 5 && data.address.size() <= 500 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 100 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /leads/{leadId} {
+      // Anyone can create a lead (prospective students are not authenticated)
+      // We allow unauthenticated creates but restrict reads/updates/deletes to admins
+      allow create: if isValidLead(request.resource.data);
+      
+      // Only admins can read, update, or delete leads
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /faqs/{faqId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFAQ(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

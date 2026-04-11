@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Prospective Student Lead",
+      "description": "Information from students interested in joining the college.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the student"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number"
+        },
+        "intermediateMarks": {
+          "type": "string",
+          "description": "Marks obtained in Intermediate"
+        },
+        "source": {
+          "type": "string",
+          "description": "How they heard about the college"
+        },
+        "address": {
+          "type": "string",
+          "description": "Residential address"
+        },
+        "department": {
+          "type": "string",
+          "description": "Department the student is interested in"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the lead was created"
+        }
+      },
+      "required": ["name", "phone", "intermediateMarks", "source", "address", "department", "createdAt"]
+    },
+    "FAQ": {
+      "title": "Frequently Asked Question",
+      "description": "A question and answer pair for the college knowledge base.",
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "The common question asked by students or parents."
+        },
+        "answer": {
+          "type": "string",
+          "description": "The detailed answer to the question."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Admissions", "Fees", "Academics", "Faculty", "Infrastructure", "Facilities", "General"],
+          "description": "The category of the FAQ."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last time this FAQ was updated."
+        }
+      },
+      "required": ["question", "answer", "category", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of prospective student leads."
+    },
+    "/faqs/{faqId}": {
+      "schema": "FAQ",
+      "description": "Knowledge base of frequently asked questions."
+    }
+  }
+}
